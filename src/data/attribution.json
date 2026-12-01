@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-29",
+  "generatedAt": "2026-12-01",
   "editions": [
     {
       "role": "Torah (Hebrew)",
@@ -15,8 +15,8 @@
     },
     {
       "role": "Targum Onkelos",
-      "title": "Onkelos Genesis",
-      "license": "Public Domain",
+      "title": "Targum Onkelos, vocalized according to the Yemenite Taj ",
+      "license": "CC-BY-SA",
       "language": "he"
     },
     {
