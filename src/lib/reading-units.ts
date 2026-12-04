@@ -205,3 +205,24 @@ export function nextIncomplete(
   }
   return undefined;
 }
+
+/**
+ * Where tapping an aliyah in the navigator should land.
+ *
+ * Going to the top of the aliyah is only right when there is nothing read in
+ * it yet. A reader who got halfway through aliyah ד and comes back to it is
+ * asking to carry on, not to re-read from its start, so an aliyah in progress
+ * lands on the first reading it is still missing — the same place `nextIncomplete`
+ * sends the keyboard and "continue reading", scoped to the one aliyah tapped.
+ * A finished aliyah has no such point and goes to its top, which is also the
+ * only way back to re-read it.
+ */
+export function aliyahJumpTarget(
+  units: readonly ReadingUnit[],
+  aliyahKey: string,
+  isDone: (stepId: string) => boolean,
+): ReadingUnit | undefined {
+  const inAliyah = units.filter((u) => u.aliyahKey === aliyahKey);
+  if (inAliyah.length === 0) return undefined;
+  return nextIncomplete(inAliyah, isDone)?.unit ?? inAliyah[0];
+}

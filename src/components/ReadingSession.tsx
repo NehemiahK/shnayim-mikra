@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComboAliyah, ParshaText, RashiText } from '../lib/types.js';
 import {
+  aliyahJumpTarget,
   buildReadingUnits,
   nextIncomplete,
   summarize,
@@ -8,7 +9,7 @@ import {
   type ReadingUnit,
 } from '../lib/reading-units.js';
 import { loadRashi } from '../lib/data.js';
-import { revealElement } from '../lib/scroll.js';
+import { revealElement, scrollToElement } from '../lib/scroll.js';
 import { applyCombinedAliyot } from '../lib/combined.js';
 import { useProgress } from '../store/progress.js';
 import { useSettings } from '../store/settings.js';
@@ -190,15 +191,19 @@ export function ReadingSession({
   }, [aliyot, units]);
 
   // Explicit navigation, not "auto" scroll: the reader tapped this specific
-  // aliyah number and asked to go there. Instant rather than smooth because
-  // an aliyah can be thousands of pixels away, and animating that far is slow
-  // and disorienting rather than pleasant.
+  // aliyah number and asked to go there, so this always moves the page —
+  // unlike `revealElement`, which deliberately holds still when the target is
+  // already visible. Instant rather than smooth because an aliyah can be
+  // thousands of pixels away, and animating that far is slow and disorienting
+  // rather than pleasant.
   const jump = useCallback(
     (key: string) => {
-      const first = units.find((u) => u.aliyahKey === key);
-      if (first) document.getElementById(`unit-${first.id}`)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      const target = aliyahJumpTarget(units, key, isDone);
+      if (!target) return;
+      const el = document.getElementById(`unit-${target.id}`);
+      if (el) scrollToElement(el, headerRef.current);
     },
-    [units],
+    [units, isDone],
   );
 
   return (

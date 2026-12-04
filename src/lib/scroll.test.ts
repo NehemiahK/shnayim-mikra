@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { scrollDelta, type Bounds, type ElementBox } from './scroll.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { scrollDelta, scrollToElement, type Bounds, type ElementBox } from './scroll.js';
 
 /** A comfortable band running from just under a header to near the bottom. */
 const view: Bounds = { top: 150, bottom: 800 };
@@ -69,5 +69,62 @@ describe('scrollDelta', () => {
       const delta = scrollDelta(box(top, height), view);
       if (delta !== 0) expect(top - delta).toBe(view.top);
     }
+  });
+});
+
+/** A stand-in element whose box is whatever the test says it is. */
+function fakeEl(rect: { top: number; height: number }): HTMLElement {
+  const el = document.createElement('div');
+  el.getBoundingClientRect = (): DOMRect =>
+    ({ top: rect.top, bottom: rect.top + rect.height, height: rect.height }) as DOMRect;
+  return el;
+}
+
+describe('scrollToElement', () => {
+  let scrolled: number[] = [];
+
+  beforeEach(() => {
+    scrolled = [];
+    vi.spyOn(window, 'scrollBy').mockImplementation(((opts: ScrollToOptions) => {
+      scrolled.push(opts.top ?? 0);
+    }) as typeof window.scrollBy);
+  });
+
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('lands the element just below the header', () => {
+    scrollToElement(fakeEl({ top: 900, height: 300 }), fakeEl({ top: 0, height: 140 }));
+    expect(scrolled).toEqual([748]); // 900 - (140 + 12)
+  });
+
+  it('measures the header by height, not by where it currently sits', () => {
+    // At the top of a parsha the sticky header has not stuck yet: it sits
+    // below the app bar, so its bottom edge is far lower than its height.
+    // Scrolling by that larger number would leave the target hidden behind
+    // the header the moment it pins itself to the top of the viewport.
+    const unstuck = fakeEl({ top: 84, height: 140 }); // bottom 224, height 140
+    scrollToElement(fakeEl({ top: 900, height: 300 }), unstuck);
+    expect(scrolled).toEqual([748]);
+  });
+
+  it('scrolls up for a target above the header', () => {
+    scrollToElement(fakeEl({ top: 40, height: 300 }), fakeEl({ top: 0, height: 140 }));
+    expect(scrolled).toEqual([-112]);
+  });
+
+  it('moves even when the target is already comfortably in view', () => {
+    // Unlike revealElement: the reader asked to go here, so the page responds.
+    scrollToElement(fakeEl({ top: 400, height: 200 }), fakeEl({ top: 0, height: 140 }));
+    expect(scrolled).toEqual([248]);
+  });
+
+  it('stays put when the target is already exactly in place', () => {
+    scrollToElement(fakeEl({ top: 152, height: 200 }), fakeEl({ top: 0, height: 140 }));
+    expect(scrolled).toEqual([]);
+  });
+
+  it('falls back to the viewport top with no header', () => {
+    scrollToElement(fakeEl({ top: 500, height: 200 }), null);
+    expect(scrolled).toEqual([488]);
   });
 });

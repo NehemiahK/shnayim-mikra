@@ -71,3 +71,28 @@ export function revealElement(el: HTMLElement, header: HTMLElement | null): void
   // little anyway.
   window.scrollBy({ top: delta, behavior: 'instant' });
 }
+
+/**
+ * Scroll `el` to just below the sticky header, whether or not it is already
+ * in view — the counterpart to `revealElement` for navigation the reader
+ * explicitly asked for.
+ *
+ * `scroll-margin-top` on the cards can't do this job: the header's height
+ * depends on what it is showing (the keyboard hint only appears for a
+ * physical keyboard, and the aliyah navigator wraps a parsha name in for a
+ * double week), so a fixed margin either hides the top of the target or
+ * leaves a gap. Measuring the header instead is always right.
+ *
+ * Its *height* rather than where it is now, because it is `sticky top-0`:
+ * after a jump it is pinned to the top of the viewport, however far down the
+ * page it is sitting at the moment the reader taps. From the very top of a
+ * parsha it has not stuck yet — it is still below the app bar — and measuring
+ * it there would land the jump short by exactly the app bar's height, leaving
+ * the verse tucked behind the header once it does stick.
+ */
+export function scrollToElement(el: HTMLElement, header: HTMLElement | null): void {
+  const headerHeight = header ? header.getBoundingClientRect().height : 0;
+  const delta = el.getBoundingClientRect().top - (headerHeight + TOP_GAP);
+  if (delta === 0) return;
+  window.scrollBy({ top: delta, behavior: 'instant' });
+}

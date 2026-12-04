@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aliyahJumpTarget,
   allStepIds,
   buildReadingUnits,
   nextIncomplete,
@@ -194,5 +195,65 @@ describe('progress helpers', () => {
     const done = new Set(['test:1:1:mikra1', 'test:1:1:mikra2']);
     expect(nextIncomplete(units, (id) => done.has(id))?.step.id).toBe('test:1:1:onkelos');
     expect(nextIncomplete(units, () => true)).toBeUndefined();
+  });
+});
+
+describe('aliyahJumpTarget', () => {
+  const units = buildReadingUnits([fixture()], opts());
+
+  it('goes to the top of an aliyah nothing has been read in', () => {
+    expect(aliyahJumpTarget(units, 'test:1', () => false)?.id).toBe('test:1:1');
+    expect(aliyahJumpTarget(units, 'test:2', () => false)?.id).toBe('test:1:4');
+  });
+
+  it('carries on from the first unread reading of an aliyah in progress', () => {
+    // 1:1 read right through, 1:2 only once in Hebrew.
+    const done = new Set([
+      'test:1:1:mikra1',
+      'test:1:1:mikra2',
+      'test:1:1:onkelos',
+      'test:1:2:mikra1',
+    ]);
+    expect(aliyahJumpTarget(units, 'test:1', (id) => done.has(id))?.id).toBe('test:1:2');
+  });
+
+  it('stays on the verse whose Targum is still outstanding', () => {
+    // A reader who has read the Hebrew twice but not the Targum is not done
+    // with that verse, so the jump must not skip past it.
+    const done = new Set(['test:1:1:mikra1', 'test:1:1:mikra2']);
+    expect(aliyahJumpTarget(units, 'test:1', (id) => done.has(id))?.id).toBe('test:1:1');
+  });
+
+  it('ignores progress made in other aliyot', () => {
+    // Aliyah 1 finished entirely; tapping aliyah 2 must still go to its start
+    // rather than inheriting aliyah 1's position.
+    const done = new Set(allStepIds(units).filter((id) => !id.startsWith('test:1:4') && !id.startsWith('test:1:5')));
+    expect(aliyahJumpTarget(units, 'test:2', (id) => done.has(id))?.id).toBe('test:1:4');
+  });
+
+  it('goes back to the top of a finished aliyah, so it can be re-read', () => {
+    expect(aliyahJumpTarget(units, 'test:1', () => true)?.id).toBe('test:1:1');
+    expect(aliyahJumpTarget(units, 'test:2', () => true)?.id).toBe('test:1:4');
+  });
+
+  it('returns nothing for an aliyah key that is not in the reading', () => {
+    expect(aliyahJumpTarget(units, 'test:8', () => false)).toBeUndefined();
+  });
+
+  it('works on aliyah-block structure, where a unit is a whole pass', () => {
+    // Blocks are one unit per pass, so "where to carry on" is the pass itself:
+    // first Hebrew pass done, so tapping the aliyah lands on the second.
+    const blocks = buildReadingUnits([fixture()], opts({ structure: 'aliyah' }));
+    const done = new Set(['test:a1:mikra1']);
+    expect(aliyahJumpTarget(blocks, 'test:1', (id) => done.has(id))?.id).toBe('test:a1:mikra2');
+  });
+
+  it('treats a combined week as one aliyah spanning both parshiyot', () => {
+    // With aliyot merged, aliyah 1 of the second parsha shares a key with the
+    // first's — and finishing the first half must carry on into the second,
+    // not snap back to the top.
+    const merged = buildReadingUnits([fixture('alpha'), fixture('beta')], opts({ mergeAliyotAcrossParts: true }));
+    const done = new Set(allStepIds(merged).filter((id) => id.startsWith('alpha:1:1') || id.startsWith('alpha:1:2') || id.startsWith('alpha:1:3')));
+    expect(aliyahJumpTarget(merged, '1', (id) => done.has(id))?.id).toBe('beta:1:1');
   });
 });
