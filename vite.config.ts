@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { fileURLToPath, URL } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -25,6 +25,47 @@ function buildId(): string {
   }
 }
 
+/**
+ * Cloudflare Web Analytics, injected only when a site token is in the
+ * environment — which is only in the deploy job. A pull-request build, a local
+ * build and `vite dev` therefore ship no beacon at all, so development traffic
+ * can never reach the dashboard and nobody has to remember to filter it out.
+ *
+ * Deliberately a snippet in version control rather than the one-click switch
+ * on the Pages dashboard, which injects the same beacon invisibly: this way
+ * the fact that the app phones home at all is visible in the diff, reviewable,
+ * and covered by the Content-Security-Policy in `public/_headers`. Turning on
+ * both would count every visit twice.
+ */
+function cloudflareAnalytics(token: string | undefined): Plugin {
+  return {
+    name: 'cloudflare-web-analytics',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        if (token === undefined || token === '') return html;
+        return {
+          html,
+          tags: [
+            {
+              tag: 'script',
+              // The beacon tracks client-side route changes on its own (its
+              // `spa` option defaults to watching the History API), which is
+              // what this app does — every parsha is a pushState away.
+              attrs: {
+                defer: true,
+                src: 'https://static.cloudflareinsights.com/beacon.min.js',
+                'data-cf-beacon': JSON.stringify({ token }),
+              },
+              injectTo: 'body',
+            },
+          ],
+        };
+      },
+    },
+  };
+}
+
 export default defineConfig({
   define: { __BUILD__: JSON.stringify(buildId()) },
   resolve: {
@@ -33,6 +74,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    cloudflareAnalytics(process.env.CF_BEACON_TOKEN),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'fonts/*.woff2', 'fonts/*.woff'],

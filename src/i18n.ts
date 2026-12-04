@@ -125,11 +125,14 @@ const en = {
   sendFeedbackAction: 'Open GitHub',
   sendFeedbackHelp: 'Opens a new issue on GitHub with your reading settings and app version already written in. Nothing leaves this device until you post it yourself, and you can edit or delete any of it first.',
 
+  privacy: 'Privacy',
+  analyticsBody: 'The app counts page views through Cloudflare Web Analytics, to show which parts get used. It sets no cookies, stores nothing in your browser, and never sees what you read or how far you have got — that stays on this device.',
+
   attribution: 'Texts',
   attributionBody:
     'All texts come from Sefaria. Every edition used here is in the public domain.',
   sourceLink: 'Sefaria',
-  progressLocal: 'Your progress is saved on this device only. Nothing is sent anywhere.',
+  progressLocal: 'Your progress is saved on this device only, and is never sent anywhere.',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -253,10 +256,13 @@ const he: Dict = {
   sendFeedbackAction: 'פתח ב-GitHub',
   sendFeedbackHelp: 'נפתח דיווח חדש ב-GitHub כשהגדרות הקריאה וגרסת האפליקציה כבר רשומות בו. שום מידע אינו נשלח עד שתשלחו אותו בעצמכם, וניתן לערוך או למחוק כל פרט לפני כן.',
 
+  privacy: 'פרטיות',
+  analyticsBody: 'האפליקציה סופרת כניסות לדפים באמצעות Cloudflare Web Analytics, כדי לדעת באילו חלקים משתמשים. היא אינה משתמשת בעוגיות, אינה שומרת דבר בדפדפן שלכם, ואינה יודעת מה קראתם או כמה התקדמתם — זה נשאר במכשיר הזה.',
+
   attribution: 'מקורות',
   attributionBody: 'כל הטקסטים מספריא. כל המהדורות כאן הן נחלת הכלל.',
   sourceLink: 'ספריא',
-  progressLocal: 'ההתקדמות נשמרת במכשיר זה בלבד. שום מידע אינו נשלח לשום מקום.',
+  progressLocal: 'ההתקדמות נשמרת במכשיר זה בלבד, ואינה נשלחת לשום מקום.',
 };
 
 export const DICTIONARIES: Record<UiLang, Dict> = { en, he };

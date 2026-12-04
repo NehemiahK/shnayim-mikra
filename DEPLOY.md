@@ -33,6 +33,22 @@ prints it too.
 
 After that, every push to `main` that passes CI deploys itself.
 
+**3. Optional — turn on analytics.** In the Cloudflare dashboard go to
+**Web Analytics** → **Add a site**, use the site's hostname, and copy the token
+out of the JS snippet it shows you (the `token` field inside `data-cf-beacon`).
+Then:
+
+```bash
+gh secret set CF_BEACON_TOKEN
+```
+
+Until that secret exists the build injects no beacon, and the deployed site
+makes no third-party requests at all.
+
+Do **not** also enable Web Analytics from the Pages project's **Metrics** tab.
+That injects the same beacon automatically, and running both counts every
+visit twice.
+
 ### Deploying by hand
 
 The manual path still works and needs no secrets — useful for publishing

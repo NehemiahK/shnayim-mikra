@@ -31,7 +31,17 @@ export function About(): React.JSX.Element {
 
       <p className="mb-4 text-xs text-[var(--color-muted)]">{t('fontCredit')}</p>
 
-      <p className="mb-6 text-sm text-[var(--color-muted)]">{t('progressLocal')}</p>
+      {/*
+        Stated here rather than buried in a policy page: the app does phone
+        home, once per page view, and a reader who was told "nothing is sent
+        anywhere" deserves to read the correction in the same place.
+      */}
+      <Section title={t('privacy')}>
+        <div className="px-4 py-3">
+          <p className="text-sm leading-relaxed text-[var(--color-muted)]">{t('progressLocal')}</p>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">{t('analyticsBody')}</p>
+        </div>
+      </Section>
 
       <a
         href="https://www.sefaria.org"

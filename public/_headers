@@ -12,6 +12,14 @@
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
 
+# The policy below was written once the page started loading code it did not
+# build: the analytics beacon. script-src naming the one Cloudflare host and
+# nothing else is what keeps "one third party, for page counts" an enforced
+# fact rather than an intention, and connect-src covers where the beacon posts
+# to. Everything else the app needs is same-origin. unsafe-inline is for
+# styles only, which React needs for the style attributes behind the progress
+# bars; scripts get no such exemption.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'

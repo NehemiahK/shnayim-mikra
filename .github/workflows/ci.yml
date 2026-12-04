@@ -82,8 +82,12 @@ jobs:
           cache: npm
       - run: npm ci
         if: steps.config.outputs.ready == 'true'
+      # Only this build gets the analytics token, so the beacon ships on the
+      # published site and nowhere else — `verify` above builds without it.
       - run: npm run build
         if: steps.config.outputs.ready == 'true'
+        env:
+          CF_BEACON_TOKEN: ${{ secrets.CF_BEACON_TOKEN }}
 
       - name: Publish to Cloudflare Pages
         if: steps.config.outputs.ready == 'true'

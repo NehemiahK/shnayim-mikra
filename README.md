@@ -6,7 +6,7 @@ Works offline, installs to a phone's home screen, keeps your progress on your de
 
 ## What makes it fast
 
-**There is no backend, and no API calls at runtime.** The Torah does not change, so the entire corpus — Hebrew, Targum Onkelos, Rashi, and an English translation — is fetched from [Sefaria](https://www.sefaria.org) at build time, sliced by parsha and aliyah, and committed as static JSON.
+**There is no backend, and no API calls at runtime** (bar one page-view beacon; see [Privacy](#privacy))**.** The Torah does not change, so the entire corpus — Hebrew, Targum Onkelos, Rashi, and an English translation — is fetched from [Sefaria](https://www.sefaria.org) at build time, sliced by parsha and aliyah, and committed as static JSON.
 
 That decision buys a lot:
 
@@ -17,6 +17,25 @@ That decision buys a lot:
 - Which parsha falls on which Shabbat is computed from the Hebrew calendar by a small module (`src/lib/torah-cycle.ts`, no library, so it never runs out of years). The tests check it against hebcal for every Shabbat from 1950 to 2150, in Israel and the diaspora.
 
 The whole app is 78 KB of JavaScript, gzipped.
+
+## Privacy
+
+The reading itself is private. Progress — which verses you have read, in which
+parsha — lives in `localStorage` and is never uploaded; there is no account, no
+sync, and no server that could hold it.
+
+The one exception is page counts, through **Cloudflare Web Analytics**: a
+`defer`red beacon that records a page view and nothing about the reader. It
+sets no cookies and writes nothing to the browser (the script contains no
+reference to `document.cookie` or `localStorage`), and it reports page views —
+not which verses are read or how far anyone has got, which the app never sends
+anywhere.
+
+It is injected at build time, and only when `CF_BEACON_TOKEN` is set — which
+happens in the deploy job alone, so pull-request builds, local builds and
+`vite dev` carry no beacon at all. `public/_headers` then pins it down with a
+`Content-Security-Policy` that allows scripts from this origin and
+`static.cloudflareinsights.com` and nowhere else.
 
 ## Texts
 
