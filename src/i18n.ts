@@ -54,6 +54,7 @@ const en = {
   sectionText: 'Text',
   sectionBehaviour: 'Behaviour',
   sectionOffline: 'Offline',
+  sectionFeedback: 'Feedback',
 
   structure: 'Read by',
   structureVerse: 'Verse by verse',
@@ -120,6 +121,10 @@ const en = {
   goHome: 'Go to the start',
 
   simchatTorah: 'Read on Simchat Torah',
+  sendFeedback: 'Report a problem or an idea',
+  sendFeedbackAction: 'Open GitHub',
+  sendFeedbackHelp: 'Opens a new issue on GitHub with your reading settings and app version already written in. Nothing leaves this device until you post it yourself, and you can edit or delete any of it first.',
+
   attribution: 'Texts',
   attributionBody:
     'All texts come from Sefaria. Every edition used here is in the public domain.',
@@ -178,6 +183,7 @@ const he: Dict = {
   sectionText: 'טקסט',
   sectionBehaviour: 'התנהגות',
   sectionOffline: 'לא מקוון',
+  sectionFeedback: 'משוב',
 
   structure: 'סדר הקריאה',
   structureVerse: 'פסוק אחר פסוק',
@@ -243,6 +249,10 @@ const he: Dict = {
   goHome: 'לדף הראשי',
 
   simchatTorah: 'נקראת בשמחת תורה',
+  sendFeedback: 'דיווח על תקלה או רעיון',
+  sendFeedbackAction: 'פתח ב-GitHub',
+  sendFeedbackHelp: 'נפתח דיווח חדש ב-GitHub כשהגדרות הקריאה וגרסת האפליקציה כבר רשומות בו. שום מידע אינו נשלח עד שתשלחו אותו בעצמכם, וניתן לערוך או למחוק כל פרט לפני כן.',
+
   attribution: 'מקורות',
   attributionBody: 'כל הטקסטים מספריא. כל המהדורות כאן הן נחלת הכלל.',
   sourceLink: 'ספריא',

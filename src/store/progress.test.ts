@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { __resetProgressForTest, mostRecentUnfinished, useProgress, type SummaryMap } from './progress.js';
+import {
+  __resetProgressForTest,
+  mostRecentReading,
+  mostRecentUnfinished,
+  useProgress,
+  type SummaryMap,
+} from './progress.js';
 import { clearMemory } from '../lib/storage.js';
 
 const store = () => useProgress.getState();
@@ -105,5 +111,22 @@ describe('mostRecentUnfinished', () => {
   it('returns undefined when everything is finished', () => {
     expect(mostRecentUnfinished({ bereshit: { done: 3, total: 3, at: 1 } })).toBeUndefined();
     expect(mostRecentUnfinished({})).toBeUndefined();
+  });
+});
+
+describe('mostRecentReading', () => {
+  it('picks the latest reading touched, finished or not', () => {
+    const summaries: SummaryMap = {
+      bereshit: { done: 10, total: 10, at: 7 },
+      noach: { done: 2, total: 10, at: 2 },
+    };
+    // The one `mostRecentUnfinished` passes over, because here a parsha just
+    // finished is the likeliest thing a report is about.
+    expect(mostRecentReading(summaries)).toBe('bereshit');
+    expect(mostRecentUnfinished(summaries)).toBe('noach');
+  });
+
+  it('returns undefined before anything has been opened', () => {
+    expect(mostRecentReading({})).toBeUndefined();
   });
 });

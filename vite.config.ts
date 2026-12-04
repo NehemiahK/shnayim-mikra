@@ -1,10 +1,32 @@
+import { execSync } from 'node:child_process';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/**
+ * Which commit a reader is running, for the feedback link to quote.
+ *
+ * CI builds from a detached checkout where the branch name says nothing, and
+ * `package.json`'s version never moves, so the commit is the only honest
+ * answer. Both CI providers hand it over in the environment; `git` covers a
+ * local build, and a source tarball with no git at all still builds.
+ */
+function buildId(): string {
+  const fromCi = process.env.GITHUB_SHA ?? process.env.CF_PAGES_COMMIT_SHA;
+  if (fromCi !== undefined && fromCi !== '') return fromCi.slice(0, 7);
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+  } catch {
+    return 'dev';
+  }
+}
+
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify(buildId()) },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

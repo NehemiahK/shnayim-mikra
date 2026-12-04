@@ -100,14 +100,30 @@ export const useProgress = create<ProgressStore>((set, get) => ({
     }),
 }));
 
-/** The most recently touched, unfinished reading — powers "continue reading". */
-export function mostRecentUnfinished(summaries: SummaryMap): string | undefined {
+function latest(
+  summaries: SummaryMap,
+  keep: (s: ReadingSummary) => boolean,
+): string | undefined {
   let best: { slug: string; at: number } | undefined;
   for (const [slug, s] of Object.entries(summaries)) {
-    if (s.total === 0 || s.done >= s.total) continue;
+    if (!keep(s)) continue;
     if (!best || s.at > best.at) best = { slug, at: s.at };
   }
   return best?.slug;
+}
+
+/** The most recently touched, unfinished reading — powers "continue reading". */
+export function mostRecentUnfinished(summaries: SummaryMap): string | undefined {
+  return latest(summaries, (s) => s.total > 0 && s.done < s.total);
+}
+
+/**
+ * The most recently touched reading, finished or not — which parsha a reader
+ * reporting a problem was most likely looking at. Unlike the one above, a
+ * reading they have just completed is exactly the interesting case here.
+ */
+export function mostRecentReading(summaries: SummaryMap): string | undefined {
+  return latest(summaries, () => true);
 }
 
 export function __resetProgressForTest(): void {

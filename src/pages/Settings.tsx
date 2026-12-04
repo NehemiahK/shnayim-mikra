@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { DEFAULT_SETTINGS, FONT_SCALE_RANGE, useSettings } from '../store/settings.js';
-import { useProgress } from '../store/progress.js';
+import { mostRecentReading, useProgress } from '../store/progress.js';
 import { PARSHIYOT } from '../lib/calendar.js';
 import { prefetchAll } from '../lib/data.js';
+import { currentContext, feedbackUrl } from '../lib/feedback.js';
 import { renderHebrew } from '../lib/hebrew.js';
 import { useT } from '../hooks/useT.js';
 import { AppBar, Page } from '../components/Layout.js';
@@ -226,6 +227,26 @@ export function Settings(): React.JSX.Element {
                 ? t('downloaded')
                 : `${t('downloading')} ${String(Math.round((download.done / download.total) * 100))}%`}
           </button>
+        </Row>
+      </Section>
+
+      <Section title={t('sectionFeedback')}>
+        <Row label={t('sendFeedback')} help={t('sendFeedbackHelp')}>
+          {/*
+            A link, not a form that posts for the reader. Posting would need a
+            server holding a GitHub token — the one thing this app does not
+            have and is better off without — and it would quietly turn "nothing
+            is sent anywhere" into something less true. GitHub's own form,
+            prefilled, keeps the reader in charge of what is said and sent.
+          */}
+          <a
+            href={feedbackUrl(currentContext(settings, mostRecentReading(summaries)))}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="inline-flex min-h-9 items-center rounded-lg bg-[var(--color-paper)] px-3 text-sm ring-1 ring-[var(--color-line)]"
+          >
+            {t('sendFeedbackAction')}
+          </a>
         </Row>
       </Section>
 
