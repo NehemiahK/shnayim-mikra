@@ -39,6 +39,7 @@ export function About(): React.JSX.Element {
       <Section title={t('privacy')}>
         <div className="px-4 py-3">
           <p className="text-sm leading-relaxed text-[var(--color-muted)]">{t('progressLocal')}</p>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">{t('syncPrivacy')}</p>
           <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">{t('analyticsBody')}</p>
         </div>
       </Section>

@@ -2,11 +2,11 @@
 
 A fast, mobile-first web app for reading the weekly parsha **shnayim mikra v'echad targum** — each verse twice in Hebrew, once in Targum — with Rashi and an English translation a tap away.
 
-Works offline, installs to a phone's home screen, keeps your progress on your device, and costs nothing to host.
+Works offline, installs to a phone's home screen, keeps your progress on your device (or, if you like, in step across several), and costs nothing to host.
 
 ## What makes it fast
 
-**There is no backend, and no API calls at runtime** (bar one page-view beacon; see [Privacy](#privacy))**.** The Torah does not change, so the entire corpus — Hebrew, Targum Onkelos, Rashi, and an English translation — is fetched from [Sefaria](https://www.sefaria.org) at build time, sliced by parsha and aliyah, and committed as static JSON.
+**Reading needs no backend and makes no API calls** (bar one page-view beacon; see [Privacy](#privacy)). The only server code is for [sync](#sync-between-devices), which is off unless a reader turns it on. The Torah does not change, so the entire corpus — Hebrew, Targum Onkelos, Rashi, and an English translation — is fetched from [Sefaria](https://www.sefaria.org) at build time, sliced by parsha and aliyah, and committed as static JSON.
 
 That decision buys a lot:
 
@@ -21,10 +21,10 @@ The whole app is 78 KB of JavaScript, gzipped.
 ## Privacy
 
 The reading itself is private. Progress — which verses you have read, in which
-parsha — lives in `localStorage` and is never uploaded; there is no account, no
-sync, and no server that could hold it.
+parsha — lives in `localStorage` and is not uploaded unless the reader turns on
+[sync](#sync-between-devices), which encrypts it first. There are no accounts.
 
-The one exception is page counts, through **Cloudflare Web Analytics**: a
+The one request made without asking is for page counts, through **Cloudflare Web Analytics**: a
 `defer`red beacon that records a page view and nothing about the reader. It
 sets no cookies and writes nothing to the browser (the script contains no
 reference to `document.cookie` or `localStorage`), and it reports page views —
@@ -45,9 +45,26 @@ parsha already on the "upcoming" list counts towards the cycle it is coming up
 in, so reading ahead on Bereshit during Sukkot is not lost.
 
 Each step stores when it was last marked or unmarked, not just whether it is
-done. Nothing uses that yet beyond upgrading older data: it is there so two
-copies of a reader's progress can be combined correctly
-(`src/lib/progress-record.ts`).
+done, so that two copies of a reader's progress can be combined correctly
+(`src/lib/progress-record.ts`): the later change to each step wins, and clearing
+something on one device is not undone by another.
+
+## Sync between devices
+
+Optional, in Settings, with no account. Turning it on makes a random 130-bit code
+to scan or type on another device. From it each device derives
+(`src/lib/sync-crypto.ts`) an id to find the data, and keys to name and encrypt
+it. The code itself is never sent, so the server cannot read what it stores. It
+can see that a bucket exists, how many readings it holds, and when it is used.
+Losing the code and every connected device loses the synced copy.
+
+The local copy stays the one the app uses; `src/store/sync.ts` exchanges changes
+in the background on opening, on leaving, and after a pause in marking. The
+server (`functions/api/sync.ts`, a Cloudflare Pages Function on D1) never merges.
+It only refuses a write based on a version that is out of date, and the device
+then fetches, merges and tries again. Settings are not synced.
+
+`npm run preview:sync` serves the built app with a local copy of the API.
 
 ## Texts
 

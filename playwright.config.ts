@@ -26,12 +26,22 @@ export default defineConfig({
       ? [{ name: 'ios', use: { ...devices['iPhone 12'] } }]
       : []),
   ],
-  webServer: {
-    // Preview the real production build, so the service worker and the
-    // committed data files are exercised exactly as they ship.
-    command: `npm run build && npx vite preview --port ${String(PORT)} --strictPort`,
-    port: PORT,
-    reuseExistingServer: !isCI,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      // Preview the real production build, so the service worker and the
+      // committed data files are exercised exactly as they ship.
+      command: `npm run build && npx vite preview --port ${String(PORT)} --strictPort`,
+      port: PORT,
+      reuseExistingServer: !isCI,
+      timeout: 180_000,
+    },
+    {
+      // The same build with the sync API and a fresh local database, for
+      // sync.spec.ts. Servers start in order, so `dist` is ready by now.
+      command: 'npm run preview:sync',
+      port: 4274,
+      reuseExistingServer: !isCI,
+      timeout: 60_000,
+    },
+  ],
 });

@@ -6,6 +6,7 @@ import {
   markSteps,
   mergeRecords,
   resetRecord,
+  sameRecord,
   type ProgressRecord,
 } from '../lib/progress-record.js';
 import { keysWithPrefix, readJson, removeRaw, writeJson } from '../lib/storage.js';
@@ -58,6 +59,15 @@ const loadRecord = (key: string): ProgressRecord =>
 
 const saveRecord = (key: string, record: ProgressRecord): void => {
   writeJson(PROGRESS_PREFIX + key, record);
+};
+
+const savedListeners = new Set<(key: string) => void>();
+/** Calls back with `<cycle>:<slug>` whenever the reader changes a reading here. */
+export function onProgressSaved(listener: (key: string) => void): void {
+  savedListeners.add(listener);
+}
+const announce = (key: string): void => {
+  for (const listener of savedListeners) listener(key);
 };
 
 const currentRegion = (): Region => useSettings.getState().settings.region;
@@ -113,16 +123,20 @@ export const useProgress = create<ProgressStore>((set, get) => ({
   setDone: (stepIds, value) =>
     set((state) => {
       if (!state.slug) return state;
-      const record = markSteps(state.record, stepIds, value, Date.now());
-      saveRecord(readingKey(state.cycle, state.slug), record);
+      const key = readingKey(state.cycle, state.slug);
+      // Another tab may have saved, or synced, more than this one has loaded.
+      const latestRecord = mergeRecords(loadRecord(key), state.record);
+      const record = markSteps(latestRecord, stepIds, value, Date.now());
+      saveRecord(key, record);
+      announce(key);
       return { record, done: doneSteps(record) };
     }),
 
   resetAll: () => {
     const now = Date.now();
-    for (const storageKey of keysWithPrefix(PROGRESS_PREFIX)) {
-      const key = storageKey.slice(PROGRESS_PREFIX.length);
+    for (const key of storedReadingKeys()) {
       saveRecord(key, resetRecord(loadRecord(key), now));
+      announce(key);
     }
     writeJson(SUMMARY_KEY, {});
     // Nothing stays open, so the next `open` reads the cleared record.
@@ -141,6 +155,45 @@ export const useProgress = create<ProgressStore>((set, get) => ({
       return { summaries };
     }),
 }));
+
+/** Every reading with anything stored, as `<cycle>:<slug>`. */
+export const storedReadingKeys = (): string[] =>
+  keysWithPrefix(PROGRESS_PREFIX).map((key) => key.slice(PROGRESS_PREFIX.length));
+
+/** What to send another device about one reading. */
+export function readingForSync(key: string): {
+  record: ProgressRecord;
+  summary: ReadingSummary | null;
+} {
+  return { record: loadRecord(key), summary: useProgress.getState().summaries[key] ?? null };
+}
+
+/**
+ * Merges in another device's copy of a reading, on screen too if it is open.
+ * Returns whether this device knows something that copy did not.
+ */
+export function applyRemote(
+  key: string,
+  remote: ProgressRecord,
+  remoteSummary: ReadingSummary | null,
+): boolean {
+  const record = mergeRecords(loadRecord(key), remote);
+  saveRecord(key, record);
+  const done = doneSteps(record);
+
+  useProgress.setState((state) => {
+    const summaries = { ...state.summaries };
+    const local = summaries[key];
+    const newer = remoteSummary && remoteSummary.at > (local?.at ?? 0) ? remoteSummary : local;
+    if (newer && newer.at > record.resetAt) summaries[key] = { ...newer, done: done.size };
+    else delete summaries[key];
+    writeJson(SUMMARY_KEY, summaries);
+
+    const isOpen = state.slug !== null && readingKey(state.cycle, state.slug) === key;
+    return isOpen ? { summaries, record, done } : { summaries };
+  });
+  return !sameRecord(record, remote);
+}
 
 /** The summaries to show on `date`, keyed by slug: each parsha's current cycle only. */
 export function currentSummaries(summaries: SummaryMap, date: Date, region: Region): SummaryMap {
