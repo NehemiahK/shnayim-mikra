@@ -1,5 +1,5 @@
 # One-time: creates the sync database and prints its id (not a secret).
-# Removed from the branch once it has run.
+# Removed from the branch once it has run. (Second run: the token now has D1 access.)
 name: Create sync database
 on:
   push:
