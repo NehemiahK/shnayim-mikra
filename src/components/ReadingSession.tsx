@@ -47,6 +47,7 @@ export function ReadingSession({
   const [rashiLoading, setRashiLoading] = useState(false);
   const pendingScroll = useRef(false);
   const headerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   // Only meaningful when Rashi is the *sole* third reading — in "both" mode
   // Onkelos already has its own dedicated step, so falling back to it again
@@ -204,20 +205,34 @@ export function ReadingSession({
     [units],
   );
 
-  // Jump to the aliyah from ?aliyah=N once units are loaded.
-  // Runs once: after jumping, clear the ref so it doesn't re-trigger.
-  const jumpedRef = useRef(false);
+  // Open at the aliyah a link asked for (?aliyah=N), and hold it there while
+  // the page is still settling: Rashi and the Hebrew font arrive after the
+  // first paint and make the verses above taller, which would otherwise push
+  // the target away. The reader's first touch, scroll or key press ends it, so
+  // the page never moves under someone who has started reading.
+  const pendingAliyah = useRef(initialAliyah);
   useEffect(() => {
-    if (jumpedRef.current || !initialAliyah || units.length === 0) return;
-    // aliyahKey format: find the key for the Nth aliyah
-    const keys = [...new Set(units.map((u) => u.aliyahKey))];
-    const targetKey = keys[initialAliyah - 1];
-    if (targetKey) {
-      jumpedRef.current = true;
-      // Small delay to let the DOM settle
-      setTimeout(() => jump(targetKey), 100);
-    }
-  }, [units, initialAliyah, jump]);
+    const list = listRef.current;
+    if (pendingAliyah.current === undefined || !list) return;
+    const key = [...new Set(units.map((u) => u.aliyahKey))][pendingAliyah.current - 1];
+    if (key === undefined) return;
+
+    jump(key);
+    const observer = new ResizeObserver(() => { jump(key); });
+    observer.observe(list);
+
+    const events = ['pointerdown', 'touchstart', 'wheel', 'keydown', 'click'] as const;
+    const stop = (): void => {
+      observer.disconnect();
+      for (const e of events) window.removeEventListener(e, release, true);
+    };
+    const release = (): void => {
+      pendingAliyah.current = undefined;
+      stop();
+    };
+    for (const e of events) window.addEventListener(e, release, { capture: true, passive: true });
+    return stop;
+  }, [units, jump]);
 
   return (
     <div>
@@ -262,7 +277,7 @@ export function ReadingSession({
         <p className="kbd-hint mt-1 text-xs text-[var(--color-muted)]">{t('keyboardHint')}</p>
       </div>
 
-      <div className="space-y-3 pb-24">
+      <div ref={listRef} className="space-y-3 pb-24">
         {units.map((unit) => {
           const parsha = byId.get(unit.slug);
           if (!parsha) return null;

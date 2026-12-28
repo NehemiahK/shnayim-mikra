@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, parseSettings, parseUrlSettings, useSettings, __resetSettingsForTest } from './settings.js';
 import { clearMemory } from '../lib/storage.js';
 
@@ -127,5 +127,42 @@ describe('URL overrides do not leak into persisted settings', () => {
     // Invalid values are ignored entirely
     expect(parseUrlSettings('?targum=talmud')).toEqual({});
     expect(parseUrlSettings('?lang=fr&reps=9')).toEqual({});
+  });
+});
+
+describe('a store opened from a link with overrides', () => {
+  const KEY = 'sm:settings:v1';
+  const saved = (): unknown => JSON.parse(globalThis.localStorage.getItem(KEY) ?? '{}');
+
+  /** The URL is read once, when the module loads, so each case needs its own. */
+  async function openWith(search: string): Promise<typeof useSettings> {
+    window.history.replaceState(null, '', `/p/noach${search}`);
+    vi.resetModules();
+    return (await import('./settings.js')).useSettings;
+  }
+
+  afterEach(() => { window.history.replaceState(null, '', '/'); });
+
+  it('applies them without saving them alongside another change', async () => {
+    globalThis.localStorage.setItem(KEY, JSON.stringify({ targum: 'both' }));
+    const store = await openWith('?targum=rashi&theme=dark');
+    store.getState().set('parallel', true);
+    expect(store.getState().settings).toMatchObject({ targum: 'rashi', theme: 'dark', parallel: true });
+    expect(saved()).toMatchObject({ targum: 'both', theme: 'system', parallel: true });
+  });
+
+  it('saves an overridden setting once the reader changes it', async () => {
+    const store = await openWith('?targum=rashi&theme=dark');
+    store.getState().set('targum', 'both');
+    expect(store.getState().settings).toMatchObject({ targum: 'both', theme: 'dark' });
+    expect(saved()).toMatchObject({ targum: 'both', theme: 'system' });
+  });
+
+  it('drops them when everything is reset', async () => {
+    const store = await openWith('?theme=dark&lang=he');
+    store.getState().reset();
+    expect(store.getState().settings).toEqual(DEFAULT_SETTINGS);
+    store.getState().set('parallel', true);
+    expect(store.getState().settings).toEqual({ ...DEFAULT_SETTINGS, parallel: true });
   });
 });

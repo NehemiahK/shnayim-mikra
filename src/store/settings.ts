@@ -191,18 +191,19 @@ export const useSettings = create<SettingsStore>((set) => {
         }
         const merged = parseSettings({ ...state.settings, [key]: value });
         // Persist everything except keys still under URL control.
-        const toPersist = { ...merged };
-        for (const k of urlKeys) {
-          toPersist[k] = persisted[k];
-        }
-        persisted = parseSettings(toPersist);
+        const kept = Object.fromEntries([...urlKeys].map((k) => [k, persisted[k]]));
+        persisted = parseSettings({ ...merged, ...kept });
         writeJson(KEY, persisted);
         return { settings: applyOverrides(persisted) };
       }),
     reset: () => {
+      // Resetting everything is an explicit change to every key, so it
+      // releases whatever the link was still holding.
+      for (const k of urlKeys) delete urlOverrides[k];
+      urlKeys.clear();
       persisted = { ...DEFAULT_SETTINGS };
       writeJson(KEY, persisted);
-      return set({ settings: applyOverrides(persisted) });
+      return set({ settings: persisted });
     },
   };
 });
