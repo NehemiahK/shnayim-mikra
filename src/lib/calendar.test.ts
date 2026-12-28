@@ -3,6 +3,7 @@ import {
   COMBOS,
   PARSHIYOT,
   bookRows,
+  cycleResolver,
   parshaMeta,
   readingForDate,
   readingOrder,
@@ -182,5 +183,30 @@ describe('bookRows', () => {
   it('covers every combo across all books exactly once', () => {
     const allCombos = BOOK_NAMES.flatMap((b) => bookRows(b)).filter((r) => r.isCombo);
     expect(allCombos.map((r) => r.slug).sort()).toEqual(COMBOS.map((c) => c.slug).sort());
+  });
+});
+
+describe('cycleResolver', () => {
+  // Simchat Torah 5786 was Wednesday 15 October 2025 in the diaspora, a day
+  // earlier in Israel.
+  it("keeps the old year's V'Zot HaBerachah until Simchat Torah is over", () => {
+    // By the Monday the home screen has already moved on to Bereshit.
+    expect(cycleResolver(d('2025-10-13'), 'diaspora')('vzot-haberachah')).toBe(5785);
+    expect(cycleResolver(d('2025-10-15'), 'diaspora')('vzot-haberachah')).toBe(5785);
+    expect(cycleResolver(d('2025-10-16'), 'diaspora')('vzot-haberachah')).toBe(5786);
+    expect(cycleResolver(d('2025-10-15'), 'israel')('vzot-haberachah')).toBe(5786);
+  });
+
+  it('counts reading ahead on Bereshit towards the new year', () => {
+    const cycle = cycleResolver(d('2025-10-01'), 'diaspora');
+    expect(cycle('bereshit')).toBe(5786);
+    expect(cycle('haazinu')).toBe(5785);
+    expect(cycle('shemot')).toBe(5785);
+  });
+
+  it('holds steady through the rest of the year, Rosh Hashana included', () => {
+    for (const day of ['2025-10-20', '2026-03-01', '2026-09-14']) {
+      expect(cycleResolver(d(day), 'diaspora')('ki-tavo')).toBe(5786);
+    }
   });
 });

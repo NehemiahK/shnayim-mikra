@@ -205,7 +205,13 @@ test.describe('scrolling', () => {
       }
       await page.waitForTimeout(400);
       return page.evaluate(
-        () => JSON.parse(localStorage.getItem('sm:progress:v1:ki-tavo') ?? '[]') as string[],
+        () => {
+          const key = Object.keys(localStorage).find((k) => /^sm:progress:v2:\d+:ki-tavo$/u.test(k));
+          const record = JSON.parse(localStorage.getItem(key ?? '') ?? '{"steps":{}}') as {
+            steps: Record<string, number>;
+          };
+          return Object.keys(record.steps).filter((id) => (record.steps[id] ?? 0) > 0);
+        },
       );
     };
 

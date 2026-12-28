@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DEFAULT_SETTINGS, FONT_SCALE_RANGE, useSettings } from '../store/settings.js';
-import { mostRecentReading, useProgress } from '../store/progress.js';
+import { currentSummaries, mostRecentReading, useProgress } from '../store/progress.js';
 import { PARSHIYOT } from '../lib/calendar.js';
 import { prefetchAll } from '../lib/data.js';
 import { currentContext, feedbackUrl } from '../lib/feedback.js';
@@ -17,7 +17,7 @@ export function Settings(): React.JSX.Element {
   const set = useSettings((s) => s.set);
   const resetSettings = useSettings((s) => s.reset);
   const summaries = useProgress((s) => s.summaries);
-  const resetReading = useProgress((s) => s.resetReading);
+  const resetProgress = useProgress((s) => s.resetAll);
   const [download, setDownload] = useState<{ done: number; total: number } | null>(null);
 
   const startDownload = (): void => {
@@ -240,7 +240,7 @@ export function Settings(): React.JSX.Element {
             prefilled, keeps the reader in charge of what is said and sent.
           */}
           <a
-            href={feedbackUrl(currentContext(settings, mostRecentReading(summaries)))}
+            href={feedbackUrl(currentContext(settings, mostRecentReading(currentSummaries(summaries, new Date(), settings.region))))}
             target="_blank"
             rel="noreferrer noopener"
             className="inline-flex min-h-9 items-center rounded-lg bg-[var(--color-paper)] px-3 text-sm ring-1 ring-[var(--color-line)]"
@@ -254,9 +254,7 @@ export function Settings(): React.JSX.Element {
         <Row label={t('reset')} help={t('progressLocal')}>
           <button
             type="button"
-            onClick={() => {
-              for (const slug of Object.keys(summaries)) resetReading(slug);
-            }}
+            onClick={resetProgress}
             className="min-h-9 rounded-lg px-3 text-sm text-red-600 ring-1 ring-[var(--color-line)] dark:text-red-400"
           >
             {t('reset')}

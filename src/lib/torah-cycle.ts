@@ -102,9 +102,13 @@ function isFestivalShabbat(day: number, region: Region): boolean {
   return shavuot === 0 || (!il && shavuot === 1);
 }
 
+/** Day number of Simchat Torah, the last day of the cycle begun the year before. */
+const simchatTorahOf = (year: number, region: Region): number =>
+  roshHashana(year) + (region === 'israel' ? 21 : 22);
+
 /** First Shabbat after Simchat Torah — Bereshit — for the cycle begun in `year`. */
 function bereshitShabbat(year: number, region: Region): number {
-  const simchatTorah = roshHashana(year) + (region === 'israel' ? 21 : 22);
+  const simchatTorah = simchatTorahOf(year, region);
   return simchatTorah + (((6 - weekday(simchatTorah) + 7) % 7) || 7);
 }
 
@@ -206,4 +210,14 @@ export function shabbatReading(shabbat: Date, region: Region): string {
   const year = hebrewYearOf(day);
   const cycle = day >= bereshitShabbat(year, region) ? year : year - 1;
   return cycleSchedule(cycle, region).get(day) ?? '';
+}
+
+/**
+ * The reading cycle a date falls in, named by the Hebrew year it began in.
+ * It turns over once Simchat Torah has passed.
+ */
+export function cycleOn(date: Date, region: Region): number {
+  const day = toDayNumber(date);
+  const year = hebrewYearOf(day);
+  return day > simchatTorahOf(year, region) ? year : year - 1;
 }

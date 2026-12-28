@@ -1,6 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   __resetProgressForTest,
+  currentSummaries,
+  loadSummaries,
   mostRecentReading,
   mostRecentUnfinished,
   useProgress,
@@ -63,17 +65,17 @@ describe('progress store', () => {
     store().open('bereshit');
     store().setDone(['x', 'y'], true);
     store().syncSummary(10);
-    expect(store().summaries['bereshit']).toMatchObject({ done: 2, total: 10 });
+    expect(currentSummaries(store().summaries, new Date(), 'diaspora')['bereshit']).toMatchObject({ done: 2, total: 10 });
   });
 
-  it('clears a reading and its summary on reset', () => {
+  it('clears readings and summaries on reset', () => {
     store().open('bereshit');
     store().setDone(['x'], true);
     store().syncSummary(10);
-    store().resetReading('bereshit');
+    store().resetAll();
 
     expect(store().done.size).toBe(0);
-    expect(store().summaries['bereshit']).toBeUndefined();
+    expect(store().summaries).toEqual({});
 
     __resetProgressForTest();
     store().open('bereshit');
@@ -128,5 +130,70 @@ describe('mostRecentReading', () => {
 
   it('returns undefined before anything has been opened', () => {
     expect(mostRecentReading({})).toBeUndefined();
+  });
+});
+
+describe('yearly cycles', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('starts a parsha afresh next year and keeps the old marks', () => {
+    vi.setSystemTime(new Date(2026, 9, 7)); // the week of Bereshit 5787
+    store().open('bereshit');
+    store().setDone(['x'], true);
+    store().syncSummary(10);
+
+    vi.setSystemTime(new Date(2027, 9, 27)); // the week of Bereshit 5788
+    store().open('bereshit');
+    expect(store().done.size).toBe(0);
+    expect(currentSummaries(store().summaries, new Date(), 'diaspora')).toEqual({});
+    expect(store().summaries['5787:bereshit']).toMatchObject({ done: 1 });
+    expect(localStorage.getItem('sm:progress:v2:5787:bereshit')).toContain('"x"');
+  });
+});
+
+describe('upgrading from v1', () => {
+  const read = new Date(2026, 9, 7).getTime();
+
+  it('files old marks under the cycle they were made in', () => {
+    localStorage.setItem('sm:progress:v1:bereshit', '["x","y"]');
+    localStorage.setItem(
+      'sm:summary:v1',
+      JSON.stringify({ bereshit: { done: 2, total: 9, at: read } }),
+    );
+
+    expect(loadSummaries()).toEqual({ '5787:bereshit': { done: 2, total: 9, at: read } });
+    expect(JSON.parse(localStorage.getItem('sm:progress:v2:5787:bereshit') ?? '')).toEqual({
+      steps: { x: read, y: read },
+      resetAt: 0,
+    });
+    expect(localStorage.getItem('sm:progress:v1:bereshit')).toBeNull();
+    expect(localStorage.getItem('sm:summary:v1')).toBeNull();
+    // Running again changes nothing.
+    expect(Object.keys(loadSummaries())).toEqual(['5787:bereshit']);
+  });
+
+  it('keeps marks that have no summary to date them', () => {
+    localStorage.setItem('sm:progress:v1:noach', '["x"]');
+    loadSummaries();
+    store().open('noach');
+    expect([...store().done]).toEqual(['x']);
+  });
+
+  it('does not let a leftover v1 write undo a later change', () => {
+    localStorage.setItem(
+      'sm:progress:v2:5787:bereshit',
+      JSON.stringify({ steps: { x: -(read + 5) }, resetAt: 0 }),
+    );
+    localStorage.setItem('sm:progress:v1:bereshit', '["x","y"]');
+    localStorage.setItem(
+      'sm:summary:v1',
+      JSON.stringify({ bereshit: { done: 2, total: 9, at: read } }),
+    );
+    loadSummaries();
+    expect(JSON.parse(localStorage.getItem('sm:progress:v2:5787:bereshit') ?? '')).toEqual({
+      steps: { x: -(read + 5), y: read },
+      resetAt: 0,
+    });
   });
 });
