@@ -782,6 +782,58 @@ test.describe('Rashi fallback to Targum', () => {
   });
 });
 
+test.describe('a link to an aliyah', () => {
+  // The service worker would answer for Rashi before the route below could.
+  test.use({ serviceWorkers: 'block' });
+
+  /** Opens Noach at its third aliyah (7:17), holding Rashi back until released. */
+  async function openWithLateRashi(page: Page): Promise<() => void> {
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/data/rashi/**', async (route) => {
+      await held;
+      await route.continue();
+    });
+    // Safari has no scroll anchoring to soften the shift; hold every browser to that.
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style');
+        style.textContent = '* { overflow-anchor: none !important; }';
+        document.head.append(style);
+      });
+    });
+    await page.goto('/p/noach?targum=rashi&aliyah=3');
+    return release;
+  }
+
+  const gapBelowHeader = (page: Page): Promise<number> =>
+    page.evaluate(() => {
+      const header = document.querySelector('.sticky')?.getBoundingClientRect().bottom ?? 0;
+      const card = document.getElementById('unit-noach:7:17')?.getBoundingClientRect().top ?? NaN;
+      return Math.round(card - header);
+    });
+
+  test('stays on it when Rashi arrives after the jump', async ({ page }) => {
+    const release = await openWithLateRashi(page);
+    await expect.poll(() => gapBelowHeader(page)).toBe(12);
+    const before = await page.evaluate(() => document.body.scrollHeight);
+    release();
+    await expect.poll(() => page.evaluate(() => document.body.scrollHeight)).toBeGreaterThan(before + 500);
+    await expect.poll(() => gapBelowHeader(page)).toBe(12);
+  });
+
+  test('does not pull back a reader who has already moved', async ({ page }) => {
+    const release = await openWithLateRashi(page);
+    await expect.poll(() => gapBelowHeader(page)).toBe(12);
+    await page.keyboard.press('Home');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    const before = await page.evaluate(() => document.body.scrollHeight);
+    release();
+    await expect.poll(() => page.evaluate(() => document.body.scrollHeight)).toBeGreaterThan(before + 500);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+});
+
 test.describe('robustness', () => {
   test('an unknown parsha shows a recovery link, not a crash', async ({ page }) => {
     await page.goto('/p/not-a-real-parsha');
