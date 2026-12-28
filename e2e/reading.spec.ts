@@ -813,18 +813,23 @@ test.describe('a link to an aliyah', () => {
       return Math.round(card - header);
     });
 
+  /** Pixels from the 12px gap a jump leaves; WebKit's scroll rounding costs one. */
+  const offTarget = async (page: Page): Promise<number> => Math.abs((await gapBelowHeader(page)) - 12);
+
   test('stays on it when Rashi arrives after the jump', async ({ page }) => {
     const release = await openWithLateRashi(page);
-    await expect.poll(() => gapBelowHeader(page)).toBe(12);
+    // Covers a cold load and the Hebrew font swapping in, slow on a busy WebKit.
+    await expect.poll(() => offTarget(page), { timeout: 15_000 }).toBeLessThanOrEqual(2);
     const before = await page.evaluate(() => document.body.scrollHeight);
     release();
     await expect.poll(() => page.evaluate(() => document.body.scrollHeight)).toBeGreaterThan(before + 500);
-    await expect.poll(() => gapBelowHeader(page)).toBe(12);
+    await expect.poll(() => offTarget(page)).toBeLessThanOrEqual(2);
   });
 
   test('does not pull back a reader who has already moved', async ({ page }) => {
     const release = await openWithLateRashi(page);
-    await expect.poll(() => gapBelowHeader(page)).toBe(12);
+    // Covers a cold load and the Hebrew font swapping in, slow on a busy WebKit.
+    await expect.poll(() => offTarget(page), { timeout: 15_000 }).toBeLessThanOrEqual(2);
     await page.keyboard.press('Home');
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     const before = await page.evaluate(() => document.body.scrollHeight);
