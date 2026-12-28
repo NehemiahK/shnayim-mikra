@@ -58,6 +58,9 @@ Cloudflare D1 database, which has to exist before the site can be deployed:
    secret.
 3. Give the API token from step 1 the **D1: Edit** permission as well.
 
+**Already done** for this project; the steps are here in case it is ever set up
+again elsewhere.
+
 CI creates and updates the tables from `migrations/` on each deploy.
 
 ### Deploying by hand

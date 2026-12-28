@@ -6,7 +6,6 @@ compatibility_date = "2026-06-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "shnayim-mikra-sync"
-# Not a secret. Replace with the real id from the Cloudflare dashboard; the
-# deploy cannot succeed until then. See "Sync database" in DEPLOY.md.
-database_id = "00000000-0000-0000-0000-000000000000"
+# Not a secret. See "Sync database" in DEPLOY.md.
+database_id = "7f7649a2-639b-42d2-8223-75c5654007e9"
 migrations_dir = "migrations"
