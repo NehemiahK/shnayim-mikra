@@ -47,6 +47,15 @@ export function resetRecord(record: ProgressRecord, now: number): ProgressRecord
   return { steps: {}, resetAt: after(seen, now) };
 }
 
+export function sameRecord(a: ProgressRecord, b: ProgressRecord): boolean {
+  const ids = Object.keys(a.steps);
+  return (
+    a.resetAt === b.resetAt &&
+    ids.length === Object.keys(b.steps).length &&
+    ids.every((id) => a.steps[id] === b.steps[id])
+  );
+}
+
 /**
  * Combines two copies of the same reading; for each step the later change
  * wins. The order of merging, and merging twice, make no difference, so

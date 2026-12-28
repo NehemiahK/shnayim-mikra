@@ -1,0 +1,12 @@
+# Configuration for the Cloudflare Pages project. Everything but /api/sync is static.
+name = "shnayim-mikra"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "shnayim-mikra-sync"
+# Not a secret. Replace with the real id from the Cloudflare dashboard; the
+# deploy cannot succeed until then. See "Sync database" in DEPLOY.md.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

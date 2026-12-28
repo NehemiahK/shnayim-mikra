@@ -1,6 +1,6 @@
 # Deploying
 
-The build is fully static, so any static host works. These are the two paths, both free.
+Everything but optional sync (`functions/api/sync.ts`) is static, so any static host works for the rest. These are the two paths, both free.
 
 Everything below is prepared and verified — the only steps that need you are the
 two authentication prompts, because they need your credentials.
@@ -49,6 +49,17 @@ Do **not** also enable Web Analytics from the Pages project's **Metrics** tab.
 That injects the same beacon automatically, and running both counts every
 visit twice.
 
+**4. Sync database.** Sync between devices stores its (encrypted) data in a
+Cloudflare D1 database, which has to exist before the site can be deployed:
+
+1. In the Cloudflare dashboard, go to **Storage & Databases** → **D1** →
+   **Create**, and name it `shnayim-mikra-sync`.
+2. Copy its **Database ID** into `database_id` in `wrangler.toml`. It is not a
+   secret.
+3. Give the API token from step 1 the **D1: Edit** permission as well.
+
+CI creates and updates the tables from `migrations/` on each deploy.
+
 ### Deploying by hand
 
 The manual path still works and needs no secrets — useful for publishing
@@ -57,6 +68,9 @@ something without committing it, or if CI is unavailable:
 ```bash
 nvm use && npm run deploy
 ```
+
+If `migrations/` has changed, first run
+`npx wrangler d1 migrations apply DB --remote`.
 
 ## First: use the right Node version
 

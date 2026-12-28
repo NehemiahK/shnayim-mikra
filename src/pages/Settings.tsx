@@ -8,6 +8,8 @@ import { renderHebrew } from '../lib/hebrew.js';
 import { useT } from '../hooks/useT.js';
 import { AppBar, Page } from '../components/Layout.js';
 import { Choice, Row, Section, Toggle } from '../components/Field.js';
+import { SyncSection } from '../components/SyncSection.js';
+import { useSync } from '../store/sync.js';
 
 const SAMPLE = 'בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים אֵ֥ת הַשָּׁמַ֖יִם וְאֵ֥ת הָאָֽרֶץ׃';
 
@@ -18,6 +20,7 @@ export function Settings(): React.JSX.Element {
   const resetSettings = useSettings((s) => s.reset);
   const summaries = useProgress((s) => s.summaries);
   const resetProgress = useProgress((s) => s.resetAll);
+  const syncing = useSync((s) => s.code !== null);
   const [download, setDownload] = useState<{ done: number; total: number } | null>(null);
 
   const startDownload = (): void => {
@@ -250,8 +253,10 @@ export function Settings(): React.JSX.Element {
         </Row>
       </Section>
 
+      <SyncSection />
+
       <Section title={t('reset')}>
-        <Row label={t('reset')} help={t('progressLocal')}>
+        <Row label={t('reset')} help={syncing ? t('resetSynced') : t('progressLocal')}>
           <button
             type="button"
             onClick={resetProgress}
