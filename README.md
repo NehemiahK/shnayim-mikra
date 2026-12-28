@@ -37,6 +37,18 @@ happens in the deploy job alone, so pull-request builds, local builds and
 `Content-Security-Policy` that allows scripts from this origin and
 `static.cloudflareinsights.com` and nowhere else.
 
+## Progress and the yearly cycle
+
+Progress belongs to one yearly cycle. Once Simchat Torah has passed, every
+parsha starts fresh; last year's marks stay stored but are no longer shown. A
+parsha already on the "upcoming" list counts towards the cycle it is coming up
+in, so reading ahead on Bereshit during Sukkot is not lost.
+
+Each step stores when it was last marked or unmarked, not just whether it is
+done. Nothing uses that yet beyond upgrading older data: it is there so two
+copies of a reader's progress can be combined correctly
+(`src/lib/progress-record.ts`).
+
 ## Texts
 
 | Role | Edition | License |

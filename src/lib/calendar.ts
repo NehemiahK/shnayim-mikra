@@ -1,5 +1,5 @@
 import indexData from '../data/parshiyot.json' with { type: 'json' };
-import { shabbatReading, type Region } from './torah-cycle.js';
+import { cycleOn, shabbatReading, type Region } from './torah-cycle.js';
 import type {
   Book,
   ComboAliyah,
@@ -152,6 +152,25 @@ export function upcomingReadings(date: Date, region: Region, count: number): Wee
     vzotEmittedForGap = false;
   }
   return out;
+}
+
+/** How many readings the home screen looks ahead, this week's included. */
+export const UPCOMING_COUNT = 6;
+
+/**
+ * Which yearly cycle's progress each parsha should show on `date`.
+ *
+ * Everything starts afresh once Simchat Torah has passed, except that a parsha
+ * already on the upcoming list belongs to the cycle it is coming up in: a reader
+ * getting ahead on Bereshit during Sukkot is starting the new year, not
+ * looking at last year's marks.
+ */
+export function cycleResolver(date: Date, region: Region): (slug: string) => number {
+  const current = cycleOn(date, region);
+  const upcoming = new Map(
+    upcomingReadings(date, region, UPCOMING_COUNT).map((r) => [r.slug, cycleOn(r.shabbat, region)]),
+  );
+  return (slug) => upcoming.get(slug) ?? current;
 }
 
 export interface BookRow {

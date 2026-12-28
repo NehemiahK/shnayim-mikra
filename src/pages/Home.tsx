@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import {
   PARSHIYOT,
+  UPCOMING_COUNT,
   bookRows,
   parshaMeta,
   readingForDate,
@@ -9,7 +10,7 @@ import {
   upcomingReadings,
 } from '../lib/calendar.js';
 import { BOOKS, type Book } from '../lib/types.js';
-import { mostRecentUnfinished, useProgress } from '../store/progress.js';
+import { currentSummaries, mostRecentUnfinished, useProgress } from '../store/progress.js';
 import { useSettings } from '../store/settings.js';
 import { useT } from '../hooks/useT.js';
 import { AppBar, GearIcon, IconLink, Page } from '../components/Layout.js';
@@ -25,14 +26,18 @@ function formatShabbat(date: Date, lang: string): string {
 export function Home(): React.JSX.Element {
   const { t, lang } = useT();
   const region = useSettings((s) => s.settings.region);
-  const summaries = useProgress((s) => s.summaries);
+  const allSummaries = useProgress((s) => s.summaries);
   const [openBook, setOpenBook] = useState<Book | null>(null);
 
   const today = useMemo(() => new Date(), []);
   const thisWeek = readingForDate(today, region);
   const upcoming = useMemo(
-    () => upcomingReadings(today, region, 6).slice(1),
+    () => upcomingReadings(today, region, UPCOMING_COUNT).slice(1),
     [today, region],
+  );
+  const summaries = useMemo(
+    () => currentSummaries(allSummaries, today, region),
+    [allSummaries, today, region],
   );
   const resumeSlug = mostRecentUnfinished(summaries);
 

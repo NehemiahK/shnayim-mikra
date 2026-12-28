@@ -42,6 +42,21 @@ export function removeRaw(key: string): void {
   }
 }
 
+/** Every stored key that starts with `prefix`. */
+export function keysWithPrefix(prefix: string): string[] {
+  const keys = new Set(memory.keys());
+  try {
+    const store = backend();
+    for (let i = 0; store && i < store.length; i++) {
+      const key = store.key(i);
+      if (key !== null) keys.add(key);
+    }
+  } catch {
+    /* the in-memory keys are all there is */
+  }
+  return [...keys].filter((key) => key.startsWith(prefix));
+}
+
 export function readJson<T>(key: string, fallback: T): T {
   const raw = readRaw(key);
   if (raw === undefined) return fallback;
